@@ -28,23 +28,23 @@ function expectedDeck(size) {
       for (let b = 0; b <= a; b++) add(a, b, "−");
     }
   } else if (size === 5) {
-    for (let sum = 10; sum <= 18; sum++) {
+    for (let sum = 11; sum <= 18; sum++) {
       for (let a = sum - 9; a <= 9; a++) add(a, sum - a, "+");
     }
   } else {
-    for (let answer = 1; answer <= 9; answer++) {
-      for (let a = 10; a <= answer + 9; a++) add(a, a - answer, "−");
+    for (let answer = 11; answer <= 19; answer++) {
+      for (let a = answer + 1; a <= 20; a++) add(a, a - answer, "−");
     }
   }
   return cards;
 }
 const sorted = (cards) => cards.map((card) => JSON.stringify(card)).sort();
-const bounds = { 3: [0, 10], 4: [0, 10], 5: [10, 18], 6: [1, 9] };
-const boundaryCards = { 3: [[0, 0, 0], [10, 0, 10]], 4: [[10, 0, 10], [3, 3, 0]], 5: [[9, 1, 10]], 6: [[10, 1, 9]] };
+const bounds = { 3: [0, 10], 4: [0, 10], 5: [11, 18], 6: [11, 19] };
+const boundaryCards = { 3: [[0, 0, 0], [10, 0, 10]], 4: [[10, 0, 10], [3, 3, 0]], 5: [[9, 2, 11]], 6: [[12, 1, 11], [20, 1, 19]] };
 for (const size of [3, 4, 5, 6]) {
-  test(`关卡 ${size}：题量、唯一性、全集、答案区间和教材表边界`, () => {
+  test(`关卡 ${size}：题量、唯一性、全集、答案区间和题库边界`, () => {
     const deck = engine.buildDeck(size);
-    assert.equal(deck.length, size < 5 ? 66 : 45);
+    assert.equal(deck.length, size < 5 ? 66 : size === 5 ? 36 : 45);
     assert.equal(new Set(deck.map(({ a, b }) => `${a}-${b}`)).size, deck.length);
     assert.deepEqual(sorted(deck), sorted(expectedDeck(size)));
     const [min, max] = bounds[size];
@@ -76,13 +76,13 @@ for (const size of [3, 4, 5, 6]) {
 test("合法性函数拒绝越界操作数、错误答案和非法关卡", () => {
   for (const [size, a, b, answer] of [
     [3, -1, 1, 0], [3, 10, 1, 11], [3, 0.5, 0.5, 1], [3, 1, 1, 3],
-    [4, 1, 2, -1], [4, 11, 0, 11], [5, 0, 10, 10], [5, 1, 8, 9],
+    [4, 1, 2, -1], [4, 11, 0, 11], [5, 9, 1, 10], [5, 0, 10, 10], [5, 1, 8, 9],
     [5, 10, 1, 11], [6, 9, 1, 8], [6, 18, 8, 10], [6, 10, 10, 0], [7, 1, 1, 2]
   ]) assert.equal(engine.isValidCard(size, a, b, answer), false);
   assert.throws(() => engine.buildDeck(7), /无效关卡/);
 });
 
-for (const [deckSize, three, two] of [[45, 90000, 149985], [66, 132000, 219978]]) {
+for (const [deckSize, three, two] of [[36, 72000, 119988], [45, 90000, 149985], [66, 132000, 219978]]) {
   test(`${deckSize} 张：整数毫秒阈值与所有星级边界（最低一星）`, () => {
     assert.deepEqual(engine.STAR_MS_PER_QUESTION, { three: 2000, two: 3333 });
     assert.deepEqual(engine.getStarThresholds(deckSize), { three, two });

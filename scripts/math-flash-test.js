@@ -23,7 +23,7 @@ for (const size of [3, 4, 5, 6]) {
       size, deck, cursor: 0, correctCount: 0,
       wrongCount: 0, locked: false, current: null, options: []
     });
-    assert.equal(deck.length, size < 5 ? 66 : 45);
+    assert.equal(deck.length, size < 5 ? 66 : size === 5 ? 36 : 45);
     assert.equal("questions" in session, false);
     assert.equal(engine.submitAnswer(session, 0), null, "未出题不能提交");
     assert.equal(engine.nextQuestion(session), false, "未作答不能跳题");

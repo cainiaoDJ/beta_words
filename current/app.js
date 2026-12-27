@@ -1009,7 +1009,7 @@ function stopMathTimer() {
 }
 
 function getMathBestRecord(size) {
-  const key = `${GAMES.mathFlash.recordPrefix}_${size}`;
+  const key = `${GAMES.mathFlash.recordPrefix}_${size}${size >= 5 ? "_gt10" : ""}`;
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return null;
@@ -1029,7 +1029,7 @@ function getMathBestRecord(size) {
 function saveMathBestRecord(size, elapsedMs, wrongCount) {
   const record = { elapsedMs, wrongCount, timestamp: Date.now() };
   try {
-    window.localStorage.setItem(`${GAMES.mathFlash.recordPrefix}_${size}`, JSON.stringify(record));
+    window.localStorage.setItem(`${GAMES.mathFlash.recordPrefix}_${size}${size >= 5 ? "_gt10" : ""}`, JSON.stringify(record));
   } catch {
     // 存储不可用时仍正常展示本局成绩。
   }

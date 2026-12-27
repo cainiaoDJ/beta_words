@@ -5,8 +5,8 @@
   const LEVELS = {
     3: { name: "10 以内加法", sub: "66 题 · 入门", op: "+", minAnswer: 0, maxAnswer: 10 },
     4: { name: "10 以内减法", sub: "66 题 · 熟练", op: "−", minAnswer: 0, maxAnswer: 10 },
-    5: { name: "20 以内加法", sub: "45 题 · 进位", op: "+", minAnswer: 10, maxAnswer: 18 },
-    6: { name: "20 以内减法", sub: "45 题 · 退位", op: "−", minAnswer: 1, maxAnswer: 9 }
+    5: { name: "20 以内加法", sub: "36 题 · 进位", op: "+", minAnswer: 11, maxAnswer: 18 },
+    6: { name: "20 以内减法", sub: "45 题 · 差大于 10", op: "−", minAnswer: 11, maxAnswer: 19 }
   };
 
   const STAR_MS_PER_QUESTION = { three: 2000, two: 3333 };
@@ -34,8 +34,8 @@
     switch (Number(size)) {
       case 3: return a >= 0 && b >= 0 && a <= 10 && b <= 10 && answer <= 10;
       case 4: return a >= 0 && b >= 0 && b <= a && a <= 10;
-      case 5: return a >= 1 && b >= 1 && a <= 9 && b <= 9 && answer >= 10 && answer <= 18;
-      case 6: return a >= 10 && a <= 18 && b >= 1 && b <= 9 && answer >= 1 && answer <= 9;
+      case 5: return a >= 1 && b >= 1 && a <= 9 && b <= 9 && answer > 10 && answer <= 18;
+      case 6: return a >= 12 && a <= 20 && b >= 1 && b <= 9 && answer > 10 && answer <= 19;
       default: return false;
     }
   }

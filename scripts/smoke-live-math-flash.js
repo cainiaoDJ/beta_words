@@ -55,15 +55,15 @@ const BASE = process.env.BASE_URL || "https://sophie520.top/games/";
   console.log("  线上牌堆: " + JSON.stringify(deck));
   chk("L3 牌堆 66 张且不重复", deck[3].len === 66 && deck[3].uniq === 66);
   chk("L4 牌堆 66 张且不重复", deck[4].len === 66 && deck[4].uniq === 66);
-  chk("L5 牌堆 45 张且不重复", deck[5].len === 45 && deck[5].uniq === 45);
+  chk("L5 牌堆 36 张且不重复", deck[5].len === 36 && deck[5].uniq === 36);
   chk("L6 牌堆 45 张且不重复", deck[6].len === 45 && deck[6].uniq === 45);
   chk("阈值 66 张 132000/219978", deck.thresholds.s66.three === 132000 && deck.thresholds.s66.two === 219978);
   chk("阈值 45 张 90000/149985", deck.thresholds.s45.three === 90000 && deck.thresholds.s45.two === 149985);
   chk("评星边界 45 张 3/3/2", deck.star45.join(",") === "3,3,2", deck.star45.join(","));
   chk("奖杯 1/2/3 = bronze/silver/gold", deck.trophy.join(",") === "bronze,silver,gold", deck.trophy.join(","));
-  chk("关卡文案含 66 题 / 45 题",
+  chk("关卡文案含 66 题 / 36 题 / 45 题",
     deck.levels["3"].includes("66 题") && deck.levels["4"].includes("66 题") &&
-    deck.levels["5"].includes("45 题") && deck.levels["6"].includes("45 题"),
+    deck.levels["5"].includes("36 题") && deck.levels["6"].includes("45 题"),
     JSON.stringify(deck.levels));
 
   // ---- C. 移除项确实消失（feature retirement）----
