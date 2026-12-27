@@ -647,7 +647,7 @@
             <h1 id="lobby-title">识字小游戏</h1>
           </div>
           <div class="topbar-right">
-            <button id="open-voice-picker" class="icon-button" type="button" aria-label="选声音" title="选声音">
+            <button id="open-voice-picker" class="icon-button" type="button" aria-label="声音设置" title="声音设置">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="3"/>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -945,15 +945,14 @@
       <div class="voice-modal-backdrop" data-close="voice-picker"></div>
       <div class="voice-modal-panel">
         <div class="voice-modal-head">
-          <h2 id="voice-picker-title">选个喜欢的声音</h2>
+          <h2 id="voice-picker-title">声音设置</h2>
           <button class="icon-button icon-button-sm" type="button" data-close="voice-picker" aria-label="关闭">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6L6 18M6 6l12 12"/>
             </svg>
           </button>
         </div>
-        <p class="voice-modal-hint">点一行试听，喜欢就定了</p>
-        <div id="voice-list" class="voice-list" role="list"></div>
+        <p class="voice-modal-hint">普通话老师范读 · AI 语音</p>
         <!-- Phase 7B: 背景音乐开关（独立于音色选择）-->
         <div class="bgm-toggle-row">
           <span class="bgm-toggle-label">🎵 背景音乐</span>
@@ -964,7 +963,7 @@
       </div>
     </div>
 
-    <script src="assets/audio/manifest.js"></script>
+    <script src="assets/audio/manifest.js?v=mp3-1"></script>
     <!-- Phase trace-tian — 田字格描红数据池（数字 / 拼音 / 汉字） -->
     <script src="assets/data/trace-numbers.js"></script>
     <script src="assets/data/trace-pinyin.js"></script>
@@ -974,6 +973,6 @@
     <script src="engine/sliding-note.js?v=stroop-sliding-v2"></script>
     <!-- Phase 9 — 算术闪卡：纯逻辑模块（出题 / 干扰项 / 星级），Node 端可直接 require 做单测 -->
     <script src="engine/math-flash.js?v=gt10"></script>
-    <script src="app.js?v=gt10" defer></script>
+    <script src="app.js?v=mp3-1" defer></script>
   </body>
 </html>

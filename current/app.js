@@ -104,7 +104,7 @@ const GAMES = {
 //   - 避开纯白/纯黑（避免字色和字本身识别不清）
 //   - 颜色覆盖幼小衔接常见认知（红黄蓝绿 + 紫橙扩展）
 //   - 黄字加细描边（见 styles.css .stroop-word）解决浅色字在浅底的对比度问题
-//   - 英文名用于 TTS 朗读（en-US）
+//   - 英文名用于颜色标识
 const STROOP_COLORS = [
   { name: "红", english: "red",    css: "#e94f4f" },
   { name: "黄", english: "yellow", css: "#f5cd2f" },
@@ -342,7 +342,6 @@ let currentAudio = null;
 
 // === Design System v2 Phase C — 多邻国化助手（feat/design-system-v2，2026-07-31） ===
 // 7 个 base prompt key × 3-6 个变体，每次调用随机选一个变体朗读 (Duolingo 式随机赞美/鼓励)
-// SOP 第 6 条播放优先级保持: manifest[KEY] → SpeechSynthesis fallback.
 const VOICE_VARIANTS = {
   "prompt.start": [
     { key: "prompt.start.1", text: "开始" },
@@ -391,9 +390,9 @@ const VOICE_VARIANTS = {
 };
 
 function playVoiceVariant(baseKey, options = {}) {
-  const variants = VOICE_VARIANTS[baseKey];
+  const variants = VOICE_VARIANTS[baseKey]?.filter(({ key }) => AUDIO_MAP[key]);
   if (!variants || variants.length === 0) {
-    playVoice(baseKey, baseKey, options);
+    // 本组暂无录音时跳过。
     return;
   }
   const pick = variants[Math.floor(Math.random() * variants.length)];
@@ -635,7 +634,7 @@ syncTheme("lobby");
 
 // Voice picker：齿轮打开 / 点 backdrop 或 ✕ 关闭
 document.querySelector("#open-voice-picker")?.addEventListener("click", () => {
-  waitForVoices().then(openVoicePicker);
+  openVoicePicker();
 });
 document.querySelectorAll('[data-close="voice-picker"]').forEach((el) => {
   el.addEventListener("click", closeVoicePicker);
@@ -645,8 +644,6 @@ document.addEventListener("keydown", (e) => {
     closeVoicePicker();
   }
 });
-// 提前把 voices 拉一遍（让首答时不要等）
-waitForVoices();
 function syncReplayVisibility() {
   const replayBtn = document.querySelector("#replay-sound");
   if (!replayBtn) return;
@@ -694,6 +691,7 @@ new ResizeObserver(() => calcTileFont).observe(document.querySelector("#board"))
 if (stroopBoard) new ResizeObserver(() => calcStroopFont()).observe(stroopBoard);
 
 function showScreen(name) {
+  if (name !== "game") stopCurrentAudio();
   Object.values(screens).forEach((screen) => screen.classList.remove("active"));
   screens[name].classList.add("active");
   // 返回 lobby 时重置主题色（默认进 setup 不走这个，因为 chooseGame 会主动设）
@@ -905,7 +903,7 @@ function startGame(size) {
     const hudTimer = document.querySelector(".hud-timer");
     const replayBtn = document.querySelector("#replay-sound");
     if (hudTimer) hudTimer.hidden = true;
-    if (replayBtn) replayBtn.hidden = true; // 不用 TTS 不需要重播按钮
+    if (replayBtn) replayBtn.hidden = true; // 不用 语音 不需要重播按钮
   }
   optionGrid.innerHTML = "";
   quizMain.innerHTML = "";
@@ -2844,7 +2842,7 @@ function handleIdiomCandidateClick(idx) {
   const char = state.idiomCandidates[idx];
   if (!char) return; // 已被用掉
 
-  // 无 selectedSlot → 抖动候选字池 + TTS 提示先点空格
+  // 无 selectedSlot → 抖动候选字池 + 语音 提示先点空格
   if (!state.idiomSelectedSlot) {
     const tileEl = idiomPool.querySelector(`.candidate-tile[data-idx="${idx}"]`);
     if (tileEl) {
@@ -2868,7 +2866,7 @@ function handleIdiomCandidateClick(idx) {
   // 否则候选字池里的干扰字（已选成语未扣字）会被误接受为正确
   const expectedChar = idiom.value[slotIdx];
   if (char !== expectedChar) {
-    // 答错反馈：屏幕红光闪 + 候选字抖动 + TTS "再想想" + 保持 selectedSlot
+    // 答错反馈：屏幕红光闪 + 候选字抖动 + 语音 "再想想" + 保持 selectedSlot
     flashError();
     const tileEl = idiomPool.querySelector(`.candidate-tile[data-idx="${idx}"]`);
     if (tileEl) {
@@ -2896,8 +2894,8 @@ function handleIdiomCandidateClick(idx) {
   }
   state.idiomSelectedSlot = null;
 
-  // TTS 读该字 + 小彩屑（青绿 hue 174）
-  playVoice(getWordVoiceKey(char), char, { replayable: false });
+  // 语音 读该字 + 小彩屑（青绿 hue 174）
+  playVoice(idiom.id === "ymzz" && char === "长" ? "word.zhang3" : getWordVoiceKey(char), char, { replayable: false });
   const rect = slotEl.getBoundingClientRect();
   spawnMiniConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 174, 6);
 
@@ -2929,7 +2927,7 @@ function restoreCandidateToPool(char) {
   }
 }
 
-// 完成判定：所有 blanks 填满 + 填的字都正确 → 标记完成 + TTS 读成语 + 自动推进
+// 完成判定：所有 blanks 填满 + 填的字都正确 → 标记完成 + 语音 读成语 + 自动推进
 // ★ 主人 2026-08-09 22:43 反馈：之前只检查"填满"，不检查"正确"——加 allCorrect 保险检查
 function checkIdiomComplete(idiomId) {
   const idiom = state.idioms.find((i) => i.id === idiomId);
@@ -2956,27 +2954,19 @@ function checkIdiomComplete(idiomId) {
   const rect = rowEl ? rowEl.getBoundingClientRect() : null;
   if (rect) spawnMiniConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 174, 12);
 
-  // TTS 读整个成语（延迟让填字音先播完）
+  // 等填字音结束后读完整成语。
   setTimeout(() => {
-    playIdiomVoice(idiom);
-  }, 500);
+    if (screens.game.classList.contains("active") && state.idioms.includes(idiom)) playIdiomVoice(idiom);
+  }, 800);
 
-  // 自动推进滚筒（延迟让 TTS 播完，主人 7-04 要求：完成自动 advanceToNextIdiom）
+  // 自动推进滚筒（延迟让 语音 播完，主人 7-04 要求：完成自动 advanceToNextIdiom）
   setTimeout(() => {
     advanceToNextIdiom();
-  }, 2200);
+  }, 3000);
 }
 
-// TTS 读整个成语（AUDIO_MAP 无成语音频 → 浏览器 SpeechSynthesis 兜底）
 function playIdiomVoice(idiom) {
-  if (typeof speechSynthesis !== "undefined") {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(idiom.value);
-    u.lang = "zh-CN";
-    u.rate = 0.82;
-    u.pitch = 1.08;
-    speechSynthesis.speak(u);
-  }
+  playVoice(getWordVoiceKey(idiom.value), idiom.value, { replayable: false });
 }
 
 // 找下一个未完成成语并切换滚筒（找不到则从头找，全完成则结束）
@@ -3038,7 +3028,7 @@ function applyStroopColor(idx, colorName) {
     activeNote.selectColor(colorName);
   }
 
-  // TTS 反馈
+  // 语音 反馈
   if (activeNote) {
     playStroopFeedback(
       colorName === activeNote.question.colorName,
@@ -3047,7 +3037,7 @@ function applyStroopColor(idx, colorName) {
     );
   } else {
     // 没 active note (点早了或晚了) — 仅读出色名
-    speak(colorName);
+    playVoice(getWordVoiceKey(colorName), colorName, { replayable: false });
   }
 
   state.stroopLocked = true;
@@ -3115,7 +3105,7 @@ function applyStroopColor(idx, colorName) {
     state.matchedCount += 1;
   }
 
-  // 读音反馈 (颜色名 TTS, 双语强化)
+  // 读音反馈 (颜色名 语音, 双语强化)
   playStroopFeedback(isCorrect, colorName, question);
 
   // 短期锁定避免双击
@@ -3136,7 +3126,7 @@ function applyStroopColor(idx, colorName) {
 function playStroopFeedback(isCorrect, colorName, question) {
   if (isCorrect) {
     // 中文颜色名（确认答对了 → "蓝色"），强化“颜色”不是“字”
-    speak(colorName);
+    playVoice(getWordVoiceKey(colorName), colorName, { replayable: false });
   } else {
     setHint(`是${question.colorName}，不是${colorName}`);
     playVoiceVariant("prompt.tryAgain", { replayable: false });  // 多邻国式随机鼓励
@@ -3158,6 +3148,8 @@ function playReplayVoice() {
 }
 
 function playVoice(key, fallbackText, options = {}) {
+  const src = AUDIO_MAP[key];
+  if (!src) return;
   state.lastVoiceKey = key || null;
   state.lastSpoken = fallbackText;
   if (options.replayable !== false) {
@@ -3165,31 +3157,24 @@ function playVoice(key, fallbackText, options = {}) {
     state.replayText = fallbackText;
   }
 
-  // Phase 7B: TTS 触发前 duck BGM（让字音不与 BGM 互挤）
-  window.bgmController?.duck();
-
-  const src = key ? AUDIO_MAP[key] : null;
-  if (!src) {
-    speak(fallbackText);
-    return;
-  }
-
   stopCurrentAudio();
-  window.speechSynthesis?.cancel();
-
-  currentAudio = new Audio(src);
-  currentAudio.play().catch(() => {
-    speak(fallbackText);
-  });
-  // TTS 结束时 restore BGM（audio ended + speechSynthesis onend + bgmController 兑底 timer 三路兑底）
-  currentAudio.addEventListener("ended", () => window.bgmController?.restore(), { once: true });
+  const clip = currentAudio = new Audio(src);
+  window.bgmController?.duck();
+  const finish = () => {
+    if (clip !== currentAudio) return;
+    currentAudio = null;
+    window.bgmController?.restore();
+  };
+  clip.onended = finish;
+  clip.onerror = finish;
+  clip.play().catch(finish);
 }
 
 function stopCurrentAudio() {
   if (!currentAudio) return;
   currentAudio.pause();
-  currentAudio.currentTime = 0;
   currentAudio = null;
+  window.bgmController?.restore();
 }
 
 function getWordVoiceKey(word) {
@@ -3199,191 +3184,12 @@ function getWordVoiceKey(word) {
   return `word.${codePoints}`;
 }
 
-// === Voice picker：跨平台优先列表 + localStorage 记忆 ===
-// 优先级：localStorage 用户选定的 → 跨平台童声/年轻女声 → 任何 zh
-const VOICE_PREFER = [
-  /Tingting/i,            // macOS 婷婷 (童声友好女声)
-  /Yaoyao/i,              // Win Microsoft 瑶瑶 (年轻女声)
-  /Microsoft Huihui/i,    // Win Microsoft 慧慧 (成熟女声)
-  /Mei-Jia/i,             // macOS 美佳 (台湾普通话)
-  /Microsoft HanHan/i,    // Win Microsoft 涵涵 (台湾)
-  /Microsoft Kangkang/i,  // Win Microsoft 康康 (男声)
-];
-const STORAGE_VOICE_KEY = "beta_words_voice_pref";
-const VOICE_SAMPLE = "准备好啦，太棒了！";
-
-// 仅过滤中文普通话 zh-CN (不含 zh-TW/zh-HK 等台湾粤语)
-function listChineseVoices() {
-  if (!("speechSynthesis" in window)) return [];
-  return window.speechSynthesis
-    .getVoices()
-    .filter((v) => {
-      const lang = (v.lang || "").toLowerCase();
-      return lang === "zh-cn" || lang.startsWith("zh-cn-");
-    });
-}
-
-// 推断 voice 平台 / 类型 / 语言区 / 品质。返回 { kind, subtitle }
-// subtitle 拼接: "平台 · 语言区[ · 品质]"  例: "macOS 内置 · 大陆普通话 · 自然音"
-function detectQuality(name) {
-  if (/\bNatural\b/i.test(name)) return "自然音";
-  if (/\bNeural\b/i.test(name)) return "Neural";
-  if (/\bEnhanced\b/i.test(name)) return "增强";
-  if (/\bPremium\b/i.test(name)) return "高级";
-  if (/\bStandard\b/i.test(name)) return "标准";
-  return "";
-}
-
-function detectRegion(lang) {
-  const l = (lang || "").toLowerCase();
-  if (l === "zh-cn" || l.startsWith("zh-cn-")) return "大陆普通话";
-  if (l.startsWith("zh-tw")) return "台湾国语";
-  if (l.startsWith("zh-hk")) return "粤语";
-  return "普通话";
-}
-
-function describeVoice(v) {
-  let platform;
-  if (!v.localService) platform = "在线服务";
-  else if (/Microsoft/i.test(v.name)) platform = "Windows 系统";
-  else platform = "macOS 内置";
-  const region = detectRegion(v.lang);
-  const quality = detectQuality(v.name);
-  let subtitle = `${platform} · ${region}`;
-  if (quality) subtitle += ` · ${quality}`;
-  return { kind: !v.localService ? "online" : "local", subtitle };
-}
-
-// 精简 voice.name 方便显示（去 Microsoft 前缀、China 后缀）
-function cleanVoiceName(name) {
-  const m = name.match(/^Microsoft\s+(.+?)\s*-\s*Chinese/);
-  if (m) return m[1];
-  return name;
-}
-
-function pickBestVoice() {
-  const voices = listChineseVoices();
-  if (!voices.length) return null;
-  // 1. localStorage 选定的
-  try {
-    const saved = localStorage.getItem(STORAGE_VOICE_KEY);
-    if (saved) {
-      const v = voices.find((x) => x.name === saved);
-      if (v) return v;
-    }
-  } catch (_) {}
-  // 2. 偏好列表第一个匹配的
-  for (const re of VOICE_PREFER) {
-    const v = voices.find((x) => re.test(x.name));
-    if (v) return v;
-  }
-  // 3. 第一个中文
-  return voices[0];
-}
-
-function buildVoiceRow(voice, savedName) {
-  const row = document.createElement("button");
-  row.type = "button";
-  row.className = "voice-option";
-  row.setAttribute("role", "listitem");
-  if (savedName === voice.name) row.classList.add("is-selected");
-
-  const title = document.createElement("span");
-  title.className = "voice-name";
-  title.textContent = cleanVoiceName(voice.name);
-
-  const sub = document.createElement("span");
-  sub.className = "voice-sub";
-  sub.textContent = describeVoice(voice).subtitle;
-
-  row.append(title, sub);
-  row.addEventListener("click", () => previewAndSelectVoice(voice, row));
-  return row;
-}
-
-function buildVoiceSection(label, voices, savedName) {
-  const section = document.createElement("div");
-  section.className = "voice-section";
-  const h = document.createElement("h3");
-  h.className = "voice-section-title";
-  h.textContent = label;
-  section.appendChild(h);
-  voices.forEach((v) => section.appendChild(buildVoiceRow(v, savedName)));
-  return section;
-}
-
 function openVoicePicker() {
-  const modal = document.getElementById("voice-picker");
-  if (!modal) return;
-  const list = document.getElementById("voice-list");
-  list.innerHTML = "";
-  const voices = listChineseVoices();
-  if (!voices.length) {
-    const empty = document.createElement("p");
-    empty.className = "voice-modal-hint";
-    empty.textContent = "浏览器里没有找到普通话声音，请检查系统设置。";
-    list.appendChild(empty);
-  } else {
-    const saved = (() => { try { return localStorage.getItem(STORAGE_VOICE_KEY); } catch (_) { return null; } })();
-    const local = voices.filter((v) => v.localService);
-    const online = voices.filter((v) => !v.localService);
-    if (local.length) list.appendChild(buildVoiceSection("本地", local, saved));
-    if (online.length) list.appendChild(buildVoiceSection("在线", online, saved));
-  }
-  modal.hidden = false;
-}
-
-function previewAndSelectVoice(voice, row) {
-  try { localStorage.setItem(STORAGE_VOICE_KEY, voice.name); } catch (_) {}
-  document.querySelectorAll(".voice-option.is-selected").forEach((el) => el.classList.remove("is-selected"));
-  row.classList.add("is-selected");
-  // 试听示例句
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(VOICE_SAMPLE);
-  u.lang = voice.lang || "zh-CN";
-  u.voice = voice;
-  u.rate = 0.95;
-  u.pitch = 1.1;
-  window.speechSynthesis.speak(u);
+  document.getElementById("voice-picker").hidden = false;
 }
 
 function closeVoicePicker() {
-  const modal = document.getElementById("voice-picker");
-  if (modal) modal.hidden = true;
-  window.speechSynthesis.cancel();
-}
-
-// 确保 voices 列表加载完（chromium 异步）
-function waitForVoices(timeoutMs = 1500) {
-  return new Promise((resolve) => {
-    if (!("speechSynthesis" in window)) return resolve([]);
-    if (window.speechSynthesis.getVoices().length) return resolve(window.speechSynthesis.getVoices());
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      window.speechSynthesis.removeEventListener?.("voiceschanged", finish);
-      resolve(window.speechSynthesis.getVoices());
-    };
-    window.speechSynthesis.addEventListener?.("voiceschanged", finish);
-    setTimeout(finish, timeoutMs);
-  });
-}
-
-function speak(text) {
-  if (!("speechSynthesis" in window)) return;
-  stopCurrentAudio();
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "zh-CN";
-  utterance.rate = 0.95;
-  utterance.pitch = 1.12;
-  const picked = pickBestVoice();
-  if (picked) utterance.voice = picked;
-  // Phase 7B: TTS 结束 restore BGM（与 bgmController 兑底 timer 一起组成三路兑底）
-  utterance.onend = () => window.bgmController?.restore();
-  utterance.onerror = () => window.bgmController?.restore();
-  window.speechSynthesis.speak(utterance);
+  document.getElementById("voice-picker").hidden = true;
 }
 
 function nextSize(current) {
@@ -3407,7 +3213,7 @@ function shuffle(items) {
 // 设计要点：
 // - 进 play 自动播放对应游戏 BGM（默认音量 30%）
 // - 离 play fadeOut 300ms 后 pause + currentTime=0
-// - TTS 触发时 duck 到 10%（250ms ramp），结束恢复 30%（500ms ramp）
+// - 语音 触发时 duck 到 10%（250ms ramp），结束恢复 30%（500ms ramp）
 // - 首次用户 click 解锁 autoplay
 // - Voice picker 加 toggle，记住 localStorage.beta_words_bgm_pref
 // - audio 元素加载/播放失败静默不影响游戏
@@ -3524,7 +3330,7 @@ function shuffle(items) {
       ducked = true;
       ramp(0.1, 250);
       clearDuckTimer();
-      // 兜底：8s 后强制 restore（防 speechSynthesis onend / audio ended 不触发）
+      // 兜底：8s 后强制 restore（防 audio ended 不触发）
       duckTimer = setTimeout(() => api.restore(), 8000);
     },
 
@@ -3544,7 +3350,7 @@ function shuffle(items) {
 
     isEnabled() { return enabled; },
 
-    // 兜底：如果 TTS 触发了但 audio 元素不存在，至少要 restore
+    // 兜底：如果 语音 触发了但 audio 元素不存在，至少要 restore
     safeRestore() { api.restore(); },
   };
 

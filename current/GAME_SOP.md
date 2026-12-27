@@ -167,37 +167,7 @@ memory-matched：翻翻乐已配对但保留显示
 
 ## 6. 语音准则
 
-识字游戏都应尽量保留读音反馈。所有游戏应调用 `playVoice(key, fallbackText)`，不要在玩法代码里直接调用 `speak(text)`。
-
-播放优先级：
-
-```text
-1. assets/audio/manifest.js 中注册的静态音频
-2. 浏览器 SpeechSynthesis
-3. 静默失败，不阻塞游戏
-```
-
-当前方式：
-
-```text
-静态音频优先，浏览器 SpeechSynthesis 兜底
-lang = zh-CN
-rate = 0.82
-pitch = 1.08
-```
-
-音频 manifest 示例：
-
-```js
-window.BETA_WORDS_AUDIO = {
-  "prompt.start": "assets/audio/prompts/start.mp3",
-  "prompt.correct": "assets/audio/prompts/correct.mp3",
-  "prompt.tryAgain": "assets/audio/prompts/try-again.mp3",
-  "prompt.complete": "assets/audio/prompts/complete.mp3",
-  "word.u4eba": "assets/audio/words/ren.mp3",
-  "pinyin.ma1": "assets/audio/pinyin/ma1.mp3"
-};
-```
+游戏统一调用 `playVoice` 或 `playVoiceVariant`。只播放清单里的 MP3，缺音或播放失败时继续游戏。教学范读使用正式、平稳的普通话，鼓励语可带情感。拼音题复用对应汉字录音。
 
 汉字音频 key 使用 Unicode 码点，避免拼音转换表不完整：
 
@@ -205,16 +175,6 @@ window.BETA_WORDS_AUDIO = {
 人 -> word.u4eba
 口 -> word.u53e3
 手 -> word.u624b
-```
-
-拼音音频 key 使用数字表示声调：
-
-```text
-pinyin.ma1
-pinyin.ma2
-pinyin.ma3
-pinyin.ma4
-pinyin.ma0
 ```
 
 使用准则：
@@ -350,7 +310,7 @@ locked = false
 颜色条：一行 N 个色字按钮（3x3 = 3 色，5x5 = 5 色，6x6/7x7 = 6 色）
 顺序：棋盘 (0,0) → (n-1,n-1) row-major 逐格处理（cursor 强锁）
 交互：点棋盘 cursor 格 → 点颜色条某色 → 待选 cursor 格填色 + 判定
-判定：一致（待选色 == 字实际颜色）→ 变绿 + TTS 读汉字读音（zh-CN）+ TTS 读英文读音（en-US，静默失败）
+判定：一致（待选色 == 字实际颜色）→ 变绿 + 播放颜色名称的普通话 MP3
      不一致 → 变红 + 只提示「是×不是×」
 重玩：判定后不可反悔；cursor 自动推进
 完成：所有格判定后显示成功率（X / N + 百分比），隐藏 “下一关”

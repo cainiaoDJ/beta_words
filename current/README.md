@@ -10,7 +10,8 @@
 - 听音点卡：只听读音，从选项里点出对应拼音。
 - 看字识颜色：Stroop 认知训练。棋盘 n×n 是颜色字（红黄蓝绿紫橙），字色 ≠ 字义；下方有 n×n 待选区（米字格背景、初始全空）和一行可点击的颜色条。按棋盘 (0,0) → (n-1,n-1) 顺序，玩家点颜色条选色，填入待选对应格：一致变绿 + 读汉字读音 + 读英文读音；不一致变红。完成后显示成功率。
 - 田字格描红：每页一个米字格，手指/鼠标沿灰色数据范字描写，笔迹为红色；提供「清除笔迹」与「下一字」，每局 10 个字，不用语音朗读。开放数字（1–10）与汉字（73 字中抽取）两池；拼音没有字形数据，暂时隐藏。已移除 SVG 笔顺线、起点序号与笔顺动画，不请求 CDN，不使用系统字体绘制主范字或待描缩略图。数字读取 `assets/data/trace-numbers.js` 的 path（Y-down，描边），保留作者格 `[152,872]²` 和源位置；汉字仅读取 `assets/data/hanzi-cache/*.json` 的 outline（填充），适配时以 `y′=1024−y` 翻为 Y-down，按全池骨架并集确定统一尺度与 `[32,992]²` 字格，可见轮廓中心对齐格心。开局准备整池后立即开放描写；后续切字同步，不再等待动画。
-- 读音：点击汉字时用浏览器中文语音实时生成读音；看字识颜色会额外读英文色名（en-US）；田字格描红不发声。
+- 算术闪卡的 20 以内加法为两个一位数相加，和为 11–18，共 36 题。减法的被减数不超过 20，减数为 1–9，差为 11–19，共 45 题。两个关卡使用独立的新成绩记录。
+- 朗读使用本地 MP3。拼音题按示例汉字播放，保留声调。田字格描红不发声。
 - 视觉：极简布局、清晰按钮、低干扰颜色、简单过渡动画。
 
 ## 技术形态
@@ -33,40 +34,9 @@ favicon.ico
 
 新增游戏的设计和开发准则记录在 `GAME_SOP.md`。
 
-## 音频替换
+## 音频资源
 
-游戏默认使用浏览器中文语音朗读。若需要替换为预生成音频，在 `assets/audio/manifest.js` 中注册音频 key：
-
-```js
-window.BETA_WORDS_AUDIO = {
-  "prompt.start": "assets/audio/prompts/start.mp3",
-  "prompt.bonus": "assets/audio/prompts/bonus.mp3",
-  "prompt.complete": "assets/audio/prompts/complete.mp3",
-  "word.u4eba": "assets/audio/words/ren.mp3"
-};
-```
-
-播放时会优先使用 manifest 中的音频文件，缺失或播放失败时自动回退到浏览器语音。
-
-当前提示音 key：
-
-```text
-prompt.start
-prompt.bonus
-prompt.correct
-prompt.tryAgain
-prompt.remember
-prompt.flip
-prompt.complete
-```
-
-汉字音频 key 使用 Unicode 码点，例如：
-
-```text
-人 -> word.u4eba
-口 -> word.u53e3
-手 -> word.u624b
-```
+在仓库根目录执行 `node scripts/audio-coverage.js` 查看缺音清单。当前语音分支尚未集齐录音。静态 MP3 存在 `current/assets/audio/`，使用 24 kHz 单声道、64 kbps。更新录音时同步修改 `manifest.js` 和首页缓存版本。完整成语使用连续的 Unicode 码点键，揠苗助长的「长」单独使用 `word.zhang3`。
 
 ## 运行
 
@@ -102,6 +72,5 @@ Gitee Pages 曾经适合这种项目，但 Gitee 官方帮助中心当前将 `Gi
 
 ## 后续扩展
 
-- 将浏览器实时语音替换为固定音频文件或真人录音。
 - 在大厅加入更多识字游戏。
 - 增加学习记录、错字复习和分级字库。
